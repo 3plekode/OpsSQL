@@ -2,11 +2,11 @@
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import fs from 'fs';
-import path from 'path';
-import { parseSQL } from './parser';
 import { compareSchemas } from './comparison';
 import { DiffStorage } from './storage';
-import { generateMigrationScript } from './generator';
+import { OracleParser } from './parsers/oracle';
+import { OracleGenerator } from './generators/oracle';
+import { Dialect, SQLParser, SQLGenerator } from './interfaces';
 
 interface Arguments {
     production: string;
@@ -15,6 +15,23 @@ interface Arguments {
     output: string;
     db: string;
     exclude?: string[];
+    dialect: string;
+}
+
+import { MysqlParser } from './parsers/mysql';
+import { MysqlGenerator } from './generators/mysql';
+
+function getDialect(name: string): Dialect {
+    switch (name.toLowerCase()) {
+        case 'oracle':
+            return { parser: new OracleParser(), generator: new OracleGenerator() };
+        case 'mysql':
+            return { parser: new MysqlParser(), generator: new MysqlGenerator() };
+        // case 'postgres': return { parser: new PostgresParser(), generator: new PostgresGenerator() };
+        default:
+            console.warn(`Unknown dialect '${name}'. Defaulting to Oracle.`);
+            return { parser: new OracleParser(), generator: new OracleGenerator() };
+    }
 }
 
 yargs(hideBin(process.argv))
@@ -25,21 +42,22 @@ yargs(hideBin(process.argv))
             .option('direction', { type: 'string', choices: ['prod-to-test', 'test-to-prod'], default: 'prod-to-test', describe: 'Migration direction' })
             .option('output', { type: 'string', default: 'migration.sql', alias: 'o', describe: 'Output SQL file' })
             .option('db', { type: 'string', default: 'diffs.sqlite', describe: 'SQLite database path' })
-            .option('exclude', { type: 'array', default: [], alias: 'e', describe: 'Exclude tables containing these words' });
+            .option('exclude', { type: 'array', default: [], alias: 'e', describe: 'Exclude tables containing these words' })
+            .option('dialect', { type: 'string', default: 'oracle', choices: ['oracle', 'mysql', 'postgres', 'mssql', 'sqlite'], describe: 'Database dialect' });
     }, async (argv) => {
         try {
+            console.log(`Using dialect: ${argv.dialect}`);
+            const { parser, generator } = getDialect(argv.dialect);
+
             console.log(`Reading files...`);
             const prodSql = fs.readFileSync(argv.production, 'utf-8');
             const testSql = fs.readFileSync(argv.testing, 'utf-8');
 
             console.log(`Parsing SQL...`);
-            const prodTables = parseSQL(prodSql);
-            const testTables = parseSQL(testSql);
+            const prodTables = parser.parse(prodSql);
+            const testTables = parser.parse(testSql);
 
             console.log(`Comparing schemas...`);
-            // Treat Prod as Source, Test as Target generally for comparison logic "Source vs Target"
-            // But if direction is test-to-prod, maybe we should swap?
-            // Let's stick to Source=Prod, Target=Test and input "direction" controls the Generator.
 
             const excludes = (argv.exclude || []).map(String);
             const diff = compareSchemas(prodTables, testTables, excludes);
@@ -51,7 +69,7 @@ yargs(hideBin(process.argv))
 
             console.log(`Generating migration script (${argv.direction})...`);
             const directionArg = argv.direction === 'prod-to-test' ? 'source_to_target' : 'target_to_source';
-            const sql = generateMigrationScript(diff, directionArg);
+            const sql = generator.generateMigrationScript(diff, directionArg);
 
             fs.writeFileSync(argv.output, sql);
             console.log(`Success! Migration script written to ${argv.output}`);

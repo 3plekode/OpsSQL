@@ -1,25 +1,11 @@
 
-import { Table, Column, Constraint } from './parser';
-
-export interface DiffResult {
-    addedTables: Table[];
-    removedTables: Table[];
-    modifiedTables: ModifiedTable[];
-}
-
-export interface ModifiedTable {
-    tableName: string;
-    addedColumns: Column[];
-    removedColumns: Column[];
-    modifiedColumns: { column: string; changes: string[]; newDefinition: Column; oldDefinition: Column }[];
-}
+import { Table, Column, Constraint, DiffResult, ModifiedTable } from './models';
 
 export function compareSchemas(sourceTables: Table[], targetTables: Table[], excludePatterns: string[] = []): DiffResult {
     const addedTables: Table[] = [];
     const removedTables: Table[] = [];
     const modifiedTables: ModifiedTable[] = [];
 
-    // Filter tables based on exclude patterns
     const filterFn = (t: Table) => !excludePatterns.some(pattern => t.name.includes(pattern));
     const filteredSource = sourceTables.filter(filterFn);
     const filteredTarget = targetTables.filter(filterFn);
@@ -62,18 +48,18 @@ function compareTable(source: Table, target: Table): ModifiedTable | null {
             const changes: string[] = [];
 
             if (col.type !== targetCol.type) {
+                // Be smarter about types? e.g. VARCHAR vs VARCHAR2
+                // For now, raw string comparison
                 changes.push(`Type changed from ${targetCol.type} to ${col.type}`);
             }
             if (col.nullable !== targetCol.nullable) {
                 changes.push(`Nullable changed from ${targetCol.nullable} to ${col.nullable}`);
             }
-            // Normalize defaults: removes single quotes
+
             const d1 = (col.default || '').replace(/^'|'$/g, "");
             const d2 = (targetCol.default || '').replace(/^'|'$/g, "");
 
-            // Be careful with undefined vs empty string vs 'NULL'
             if (d1 !== d2) {
-                // Check if both are functionally empty
                 if (!d1 && !d2) { }
                 else {
                     changes.push(`Default changed from ${targetCol.default} to ${col.default}`);

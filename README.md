@@ -38,8 +38,18 @@ This tool allows you to compares two Oracle SQL DDL files, identifying differenc
 
 4.  **Exclude Tables:**
     You can exclude tables that contain certain words using the `--exclude` (or `-e`) option.
+    ```
+
+4.  **Exclude Tables:**
+    You can exclude tables that contain certain words using the `--exclude` (or `-e`) option.
     ```bash
     npx ts-node src/index.ts compare ... --exclude TEMP LOGS
+    ```
+
+5.  **Specify Dialect:**
+    Use `--dialect` to switch between supported databases (default: `oracle`).
+    ```bash
+    npx ts-node src/index.ts compare ... --dialect mysql
     ```
 
 ## Verification Results
