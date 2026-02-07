@@ -21,13 +21,17 @@ interface Arguments {
 import { MysqlParser } from './parsers/mysql';
 import { MysqlGenerator } from './generators/mysql';
 
+import { PostgresParser } from './parsers/postgres';
+import { PostgresGenerator } from './generators/postgres';
+
 function getDialect(name: string): Dialect {
     switch (name.toLowerCase()) {
         case 'oracle':
             return { parser: new OracleParser(), generator: new OracleGenerator() };
         case 'mysql':
             return { parser: new MysqlParser(), generator: new MysqlGenerator() };
-        // case 'postgres': return { parser: new PostgresParser(), generator: new PostgresGenerator() };
+        case 'postgres':
+            return { parser: new PostgresParser(), generator: new PostgresGenerator() };
         default:
             console.warn(`Unknown dialect '${name}'. Defaulting to Oracle.`);
             return { parser: new OracleParser(), generator: new OracleGenerator() };
