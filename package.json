@@ -1,0 +1,23 @@
+{
+  "name": "oracle-schema-diff",
+  "version": "1.0.0",
+  "description": "Compare Oracle SQL DDL scripts to finding differences",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "jest"
+  },
+  "dependencies": {
+    "sqlite3": "^5.1.7",
+    "yargs": "^17.7.2",
+    "chalk": "^4.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/yargs": "^17.0.32",
+    "@types/sqlite3": "^3.1.11",
+    "typescript": "^5.3.3",
+    "ts-node": "^10.9.2"
+  }
+}
